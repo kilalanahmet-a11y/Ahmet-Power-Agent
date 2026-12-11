@@ -50,6 +50,8 @@ class MainActivity : AppCompatActivity() {
     private var isAgentRunning = false
     private var isPageLoading = false
     private var lastCommand = ""
+    private var lastCommandExecutedByAgent = ""
+    private var currentUrl = "https://www.google.com"
     private var browserEnabled = true
     private var errorRecoveryCount = 0
     private val actionHistory = mutableListOf<String>()
@@ -61,11 +63,49 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         prefs = createSecurePrefs()
         browserEnabled = prefs.getBoolean("browser_enabled", true)
+        currentUrl = prefs.getString("last_url", "https://www.google.com") ?: "https://www.google.com"
+        lastCommand = prefs.getString("last_command", "") ?: ""
+        loadPersistentHistories()
+
         val legacy = prefs.getString("gemini_api_key", "") ?: ""
         if (legacy.isNotBlank() && getApiKeys().isEmpty()) saveApiKeys(listOf(legacy))
         rootContainer = FrameLayout(this)
         setContentView(rootContainer)
         if (getApiKeys().isEmpty()) showApiKeySetupScreen() else showMainScreen()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        saveStateToPrefs()
+        CookieManager.getInstance().flush()
+    }
+
+    private fun saveStateToPrefs() {
+        val chatArr = JSONArray()
+        chatHistory.takeLast(60).forEach { chatArr.put(it) }
+        val actArr = JSONArray()
+        actionHistory.takeLast(40).forEach { actArr.put(it) }
+        prefs.edit()
+            .putString("last_url", currentUrl)
+            .putString("last_command", lastCommand)
+            .putString("chat_history_json", chatArr.toString())
+            .putString("action_history_json", actArr.toString())
+            .apply()
+    }
+
+    private fun loadPersistentHistories() {
+        try {
+            val cArr = JSONArray(prefs.getString("chat_history_json", "[]") ?: "[]")
+            chatHistory.clear()
+            for (i in 0 until cArr.length()) {
+                cArr.optString(i).takeIf { it.isNotBlank() }?.let { chatHistory.add(it) }
+            }
+            val aArr = JSONArray(prefs.getString("action_history_json", "[]") ?: "[]")
+            actionHistory.clear()
+            for (i in 0 until aArr.length()) {
+                aArr.optString(i).takeIf { it.isNotBlank() }?.let { actionHistory.add(it) }
+            }
+        } catch (_: Exception) {}
     }
 
     private fun createSecurePrefs(): SharedPreferences = try {
@@ -163,7 +203,7 @@ class MainActivity : AppCompatActivity() {
             setPadding(48, 64, 48, 64)
         }
         val title = TextView(this).apply {
-            text = "Browser by Agent Ahmet"
+            text = "Browser by Agent Ahmet v2.8"
             textSize = 23f
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
@@ -243,9 +283,9 @@ class MainActivity : AppCompatActivity() {
             setOnClickListener {
                 openInternalPolicyPage(
                     "Hizmet Şartları",
-                    "<p><b>Browser by Agent Ahmet</b> cihaz içi akıllı tarayıcı ve sohbet asistanıdır.</p>" +
+                    "<p><b>Browser by Agent Ahmet v2.8</b> cihaz içi akıllı tarayıcı ve sohbet asistanıdır.</p>" +
                     "<p>• Bu bağlantı sahte bir web sitesine yönlendirmez; doğrudan uygulama içi dahili tarayıcıda görüntülenir.</p>" +
-                    "<p>• Ajan; şifre, parola ve Gemini API anahtarı gibi gizli alanları otomatik olarak doldurmaz ve kontrolü size devreder.</p>"
+                    "<p>• Ajan; kod yazma, GitHub/GitHub Pages yönetimi, kullanıcı adı ve e-posta girme işlemlerini yapabilir; yalnızca şifre ve API anahtarı alanlarında kontrolü size devreder.</p>"
                 )
             }
         }
@@ -259,7 +299,7 @@ class MainActivity : AppCompatActivity() {
                     "Gizlilik Politikası",
                     "<p><b>Browser by Agent Ahmet</b> gizliliğinizi korur:</p>" +
                     "<p>• Girdiğiniz API anahtarları cihazınızda AES-256 ile şifrelenerek saklanır, üçüncü taraf sunuculara gönderilmez.</p>" +
-                    "<p>• Güvenlik gereği oturum açma ve API anahtarı adımları kullanıcıya devredilir.</p>"
+                    "<p>• Güvenlik gereği yalnızca şifre ve gizli anahtar adımları kullanıcıya devredilir.</p>"
                 )
             }
         }
@@ -272,8 +312,8 @@ class MainActivity : AppCompatActivity() {
                 openInternalPolicyPage(
                     "Kurumsal Bilgi",
                     "<p><b>Uygulama:</b> Browser by Agent Ahmet (Ahmet Power Agent)</p>" +
-                    "<p><b>Sürüm:</b> 1.8.0</p>" +
-                    "<p><b>Mimari:</b> Çift Modlu Sohbet + Otonom Tarayıcı + Yapay Zeka Sayfa Çevirisi.</p>"
+                    "<p><b>Sürüm:</b> 2.8.0</p>" +
+                    "<p><b>Mimari:</b> Kalıcı Hafızalı Çift Modlu Sohbet + Otonom Tarayıcı + Yapay Zeka Sayfa Çevirisi.</p>"
                 )
             }
         }
@@ -298,12 +338,12 @@ class MainActivity : AppCompatActivity() {
         }
         val topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(20, 18, 20, 12)
+            setPadding(16, 16, 16, 10)
             gravity = Gravity.CENTER_VERTICAL
             setBackgroundColor(Color.parseColor("#1E293B"))
         }
         val titleView = TextView(this).apply {
-            text = "Browser by Agent Ahmet"
+            text = "Agent Ahmet v2.8"
             textSize = 15f
             setTextColor(Color.WHITE)
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
@@ -313,6 +353,22 @@ class MainActivity : AppCompatActivity() {
             textSize = 11f
             setTextColor(Color.parseColor("#34D399"))
             setPadding(8, 8, 8, 8)
+        }
+        val backBtn = Button(this).apply {
+            text = "←"
+            textSize = 13f
+            setOnClickListener {
+                if (webView.canGoBack()) webView.goBack()
+            }
+        }
+        val refreshBtn = Button(this).apply {
+            text = "↻"
+            textSize = 13f
+            setOnClickListener {
+                switchTab(false)
+                webView.reload()
+                statusText.text = "Yenileniyor (oturum korunuyor): ${webView.url ?: currentUrl}"
+            }
         }
         val translateBtn = Button(this).apply {
             text = "Çevir"
@@ -326,6 +382,8 @@ class MainActivity : AppCompatActivity() {
         }
         topBar.addView(titleView)
         topBar.addView(modelBadge)
+        topBar.addView(backBtn)
+        topBar.addView(refreshBtn)
         topBar.addView(translateBtn)
         topBar.addView(settingsBtn)
 
@@ -353,7 +411,7 @@ class MainActivity : AppCompatActivity() {
             setBackgroundColor(Color.parseColor("#1E293B"))
         }
         commandInput = EditText(this).apply {
-            hint = "Sohbet et, sadece site aç veya ajan komutu ver..."
+            hint = "Sohbet et, GitHub/site açtır veya ajan komutu ver..."
             setTextColor(Color.WHITE)
             setHintTextColor(Color.parseColor("#94A3B8"))
             setBackgroundColor(Color.parseColor("#334155"))
@@ -400,6 +458,7 @@ class MainActivity : AppCompatActivity() {
             )
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
+            settings.databaseEnabled = true
             settings.javaScriptCanOpenWindowsAutomatically = true
             settings.setSupportMultipleWindows(true)
             settings.userAgentString = settings.userAgentString
@@ -410,10 +469,27 @@ class MainActivity : AppCompatActivity() {
             webViewClient = object : WebViewClient() {
                 override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                     isPageLoading = true
+                    if (!url.isNullOrBlank() && url != "about:blank") {
+                        currentUrl = url
+                        saveStateToPrefs()
+                    }
+                }
+
+                override fun doUpdateVisitedHistory(view: WebView?, url: String?, isReload: Boolean) {
+                    super.doUpdateVisitedHistory(view, url, isReload)
+                    if (!url.isNullOrBlank() && url != "about:blank") {
+                        currentUrl = url
+                        saveStateToPrefs()
+                    }
                 }
 
                 override fun onPageFinished(view: WebView?, url: String?) {
                     isPageLoading = false
+                    if (!url.isNullOrBlank() && url != "about:blank") {
+                        currentUrl = url
+                        saveStateToPrefs()
+                    }
+                    CookieManager.getInstance().flush()
                 }
 
                 override fun onReceivedError(v: WebView?, req: WebResourceRequest?, err: WebResourceError?) {
@@ -446,7 +522,7 @@ class MainActivity : AppCompatActivity() {
                     return true
                 }
             }
-            loadUrl("https://www.google.com")
+            loadUrl(currentUrl)
         }
         fingerView = TextView(this).apply {
             text = "👆"
@@ -459,7 +535,7 @@ class MainActivity : AppCompatActivity() {
         contentArea.addView(webContainer)
 
         statusText = TextView(this).apply {
-            text = "Hazır. İster sohbet et ister tarayıcıyı kullan."
+            text = "Hazır (Son site: $currentUrl)"
             textSize = 12f
             setTextColor(Color.parseColor("#E2E8F0"))
             setBackgroundColor(Color.parseColor("#1E293B"))
@@ -486,11 +562,20 @@ class MainActivity : AppCompatActivity() {
         mainLayout.addView(controlButton)
         rootContainer.addView(mainLayout)
         switchTab(true)
-        appendChatBubble(
-            "Agent Ahmet",
-            "Selam! Browser by Agent Ahmet hazır. Benimle sohbet edebilir, sadece bir site açmamı isteyebilir, sayfaları yapay zeka ile çevirebilir veya tarayıcıda kontrolü bana verebilirsin.",
-            false
-        )
+
+        if (chatHistory.isEmpty()) {
+            appendChatBubble(
+                "Agent Ahmet v2.8",
+                "Selam! v2.8 hazır. Kalıcı hafıza aktif: GitHub, GitHub Pages, kod yazma, kullanıcı adı ve e-posta girme işlemlerini doğrudan yaparım; yalnızca şifre ve API anahtarı alanlarında kontrolü sana devrederim.",
+                false
+            )
+        } else {
+            chatHistory.takeLast(30).forEach { entry ->
+                val isUser = entry.startsWith("Sen:")
+                val clean = entry.removePrefix("Sen: ").removePrefix("Agent Ahmet: ")
+                appendChatBubble(if (isUser) "Sen" else "Agent Ahmet", clean, isUser)
+            }
+        }
     }
 
     private fun switchTab(showChat: Boolean) {
@@ -585,12 +670,14 @@ class MainActivity : AppCompatActivity() {
         lastCommand = input
         appendChatBubble("Sen", input, true)
         chatHistory.add("Sen: $input")
+        saveStateToPrefs()
         if (input.startsWith("http://") || input.startsWith("https://")) {
             if (!browserEnabled) {
                 appendChatBubble("Agent Ahmet", "Tarayıcı ayarlardan kapalı.", false)
                 return
             }
             switchTab(false)
+            currentUrl = input
             webView.loadUrl(input)
             statusText.text = "Açılıyor: $input"
             return
@@ -599,10 +686,12 @@ class MainActivity : AppCompatActivity() {
         statusText.text = "Agent Ahmet düşünüyor (${keys.size} ajan anahtarı hazır)..."
         scope.launch {
             val sys = """
-                Sen 'Browser by Agent Ahmet' adlı samimi, zeki sohbet asistanı ve tarayıcı ajanısın.
+                Sen 'Browser by Agent Ahmet v2.8' adlı zeki sohbet asistanı ve tam yetkili tarayıcı ajanısın.
+                ÖNEMLİ KURALLAR:
+                - Kod yazma, GitHub / GitHub Pages'e gitme ve yayınlama, form doldurma, kullanıcı adı ve e-posta girme işlemleri hassas DEĞİLDİR; bunları doğrudan yapabilirsin.
                 - Günlük sohbet, kod yazma, fikir alışverişinde mode='chat' seç.
-                - Kullanıcı "sadece şu siteyi aç" veya "yalnızca X sitesini aç" derse mode='open_only' seç ve url ver (ajan döngüsü başlatma).
-                - Kullanıcı sitede işlem yapmanı (butona basma, metin yazma, form doldurma) isterse mode='browser' seç ve url ver.
+                - Kullanıcı "sadece şu siteyi aç" veya "yalnızca X sitesini aç" derse mode='open_only' seç ve url ver.
+                - Kullanıcı tarayıcıda bir şey yapmanı (GitHub, GitHub Pages, hesap oluşturma, buton basma, metin yazma, mevcut sayfada devam etme) isterse mode='browser' seç. Kullanıcı zaten bir sitedeyse ve yeni URL vermediyse url="" bırakabilirsin, ajan mevcut sayfada devam eder.
                 - Kullanıcı mevcut sayfayı çevirmeni isterse mode='translate' seç.
                 JSON döndür: {"mode": "chat"|"open_only"|"browser"|"translate", "reply": "...", "url": "https://..."}
             """.trimIndent()
@@ -610,7 +699,7 @@ class MainActivity : AppCompatActivity() {
                 GeminiRouter.callWithFallback(
                     keys,
                     sys,
-                    "Sohbet Geçmişi:\n${chatHistory.takeLast(10).joinToString("\n")}\n\nSon Mesaj: $input",
+                    "Mevcut Tarayıcı URL: $currentUrl\nSohbet Geçmişi:\n${chatHistory.takeLast(30).joinToString("\n")}\n\nSon Mesaj: $input",
                     temperature = 0.7
                 )
             }
@@ -620,16 +709,23 @@ class MainActivity : AppCompatActivity() {
                 val reply = r.json.optString("reply", "Hazırım.")
                 val url = r.json.optString("url", "")
                 chatHistory.add("Agent Ahmet: $reply")
+                saveStateToPrefs()
                 appendChatBubble("Agent Ahmet (${r.model})", reply, false)
                 when {
                     mode == "translate" && browserEnabled -> translateCurrentPage()
-                    (mode == "open_only" || mode == "browser") && url.isNotBlank() && browserEnabled -> {
+                    (mode == "open_only" || mode == "browser") && browserEnabled -> {
                         switchTab(false)
-                        isPageLoading = true
-                        webView.loadUrl(url)
-                        statusText.text = "Pencerenizde açıldı: $url"
-                        if (mode == "browser") {
-                            waitForPageReady()
+                        if (url.isNotBlank() && url != currentUrl) {
+                            isPageLoading = true
+                            currentUrl = url
+                            webView.loadUrl(url)
+                            statusText.text = "Pencerenizde açıldı: $url"
+                            if (mode == "browser") {
+                                waitForPageReady()
+                                startAgentLoop()
+                            }
+                        } else if (mode == "browser") {
+                            statusText.text = "Mevcut sayfada devam ediliyor: $currentUrl"
                             startAgentLoop()
                         }
                     }
@@ -647,8 +743,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun handleConnectionFailure(failedUrl: String, errorDesc: String) {
         if (errorRecoveryCount >= 1) {
-            webView.loadUrl("https://www.google.com/search?q=${Uri.encode(lastCommand.ifBlank { failedUrl })}")
-            statusText.text = "Site açılamadı ($errorDesc). Google aramasına yönlendirildi."
+            statusText.text = "Bağlantı hatası ($errorDesc): Mevcut sayfa korunuyor."
             return
         }
         errorRecoveryCount++
@@ -661,9 +756,8 @@ class MainActivity : AppCompatActivity() {
                 GeminiRouter.callWithFallback(keys, sys, "Komut: $lastCommand", temperature = 0.2)
             }
             res.onSuccess { r ->
-                webView.loadUrl(r.json.optString("url", "https://www.google.com/search?q=${Uri.encode(lastCommand)}"))
-            }.onFailure {
-                webView.loadUrl("https://www.google.com/search?q=${Uri.encode(lastCommand)}")
+                val fixedUrl = r.json.optString("url", "")
+                if (fixedUrl.isNotBlank()) webView.loadUrl(fixedUrl)
             }
         }
     }
@@ -678,8 +772,12 @@ class MainActivity : AppCompatActivity() {
             statusText.text = "Önce bir komut yazın."
             return
         }
+        if (cmd != lastCommandExecutedByAgent) {
+            actionHistory.clear()
+            lastCommandExecutedByAgent = cmd
+        }
         lastCommand = cmd
-        actionHistory.clear()
+        saveStateToPrefs()
         isAgentRunning = true
         controlButton.text = "Ulan ver bakalım şu kontrolü bana"
         controlButton.setBackgroundColor(Color.parseColor("#DC2626"))
@@ -692,6 +790,7 @@ class MainActivity : AppCompatActivity() {
         controlButton.text = "Al şu kontrolü bakayım"
         controlButton.setBackgroundColor(Color.parseColor("#2563EB"))
         statusText.text = msg
+        saveStateToPrefs()
     }
 
     private fun copyToClipboard(text: String) {
@@ -824,10 +923,11 @@ class MainActivity : AppCompatActivity() {
             val shot = captureWebViewBase64()
             val keys = getAgentKeys()
             val sys = """
-                Sen 'Browser by Agent Ahmet' tarayıcı ajanısın.
-                1. Şifre (password/şifre/parola) ve API anahtarı (GEMINI_API_KEY/api_key/secret/access_token) alanlarını ASLA doldurma; action='pause_for_user' döndür ve reason içinde hangi güvenlik nedeniyle geçemediğini açıkça yaz.
-                2. Basit CAPTCHA testlerini geçebilirsin (click_at veya click ile).
-                3. Bir kutuya metin yazıp hemen göndermek istiyorsan tek adımda action='paste_and_send' (veya sadece yazmak için 'type') kullan; varsa gönder/Run butonunun id'sini 'submit_id' olarak ver.
+                Sen 'Browser by Agent Ahmet v2.8' tam yetkili tarayıcı ajanısın.
+                1. Kod yazma, GitHub, GitHub Pages yayınlama, kullanıcı adı (username), e-posta (email), arama ve komut gönderme işlemleri HASSAS DEĞİLDİR — bunları kendin doldur ve gerçekleştir.
+                2. Hesap oluşturma veya giriş akışında kullanıcı adı ve e-postayı doldur; YALNIZCA gerçek şifre (password/parola/şifre) veya gerçek API anahtarı (GEMINI_API_KEY/api_key/private_key) alanına gelince action='pause_for_user' döndür ve reason içinde hangi güvenlik nedeniyle geçemediğini açıkça yaz.
+                3. Basit CAPTCHA testlerini geçebilirsin (click_at veya click ile).
+                4. Bir kutuya metin yazıp hemen göndermek istiyorsan tek adımda action='paste_and_send' (veya sadece yazmak için 'type') kullan; varsa gönder/Run butonunun id'sini 'submit_id' olarak ver.
                 JSON: {"action":"click"|"click_at"|"type"|"paste_and_send"|"navigate"|"scroll"|"pause_for_user"|"done","id":1,"submit_id":-1,"x":100,"y":200,"text":"...","url":"...","reason":"..."}
             """.trimIndent()
             scope.launch {
@@ -836,7 +936,7 @@ class MainActivity : AppCompatActivity() {
                     GeminiRouter.callWithFallback(
                         keys,
                         sys,
-                        "Komut: $cmd\nÖnceki: ${actionHistory.takeLast(6)}\nSayfa: $cleaned",
+                        "Ana Komut: $cmd\nMevcut URL: $currentUrl\nÖnceki Adımlar: ${actionHistory.takeLast(20)}\nSohbet Bağlamı: ${chatHistory.takeLast(6)}\nSayfa: $cleaned",
                         shot,
                         temperature = 0.2
                     )
@@ -853,7 +953,8 @@ class MainActivity : AppCompatActivity() {
                     val txt = j.optString("text", "")
                     val url = j.optString("url", "")
                     val reason = j.optString("reason", "")
-                    actionHistory.add("$act($id,$reason)")
+                    actionHistory.add("[$currentUrl] $act($id,$reason)")
+                    saveStateToPrefs()
                     when (act) {
                         "click" -> webView.evaluateJavascript("(function(){var e=window.__ahmetEls&&window.__ahmetEls[$id];if(!e)return '0,0';e.scrollIntoView({block:'center',inline:'nearest'});var r=e.getBoundingClientRect();return Math.round(r.left+r.width/2)+','+Math.round(r.top+r.height/2);})();") { c ->
                             val p = c?.trim('"')?.split(",")
@@ -891,7 +992,7 @@ class MainActivity : AppCompatActivity() {
                                                 if(!el) return 'MISS';
                                                 var t=(el.type||'').toLowerCase();
                                                 var m=((el.name||'')+' '+(el.id||'')+' '+(el.placeholder||'')+' '+(el.getAttribute('aria-label')||'')).toLowerCase();
-                                                if(t==='password'||m.includes('password')||m.includes('sifre')||m.includes('şifre')||m.includes('parola')||m.includes('api_key')||m.includes('api key')||m.includes('gemini_api_key')||m.includes('secret')||m.includes('access_token')||m.includes('auth_token')) return 'BLOCKED';
+                                                if(t==='password'||m.includes('password')||m.includes('sifre')||m.includes('şifre')||m.includes('parola')||m.includes('passcode')||m.includes('api_key')||m.includes('gemini_api_key')||m.includes('private_key')||m.includes('client_secret')) return 'BLOCKED';
                                                 el.focus();
                                                 if(el.isContentEditable) {
                                                     var range = document.createRange();
@@ -918,7 +1019,7 @@ class MainActivity : AppCompatActivity() {
                                         """.trimIndent()
                                         webView.evaluateJavascript(jsPaste) { tr ->
                                             if (tr?.contains("BLOCKED") == true) {
-                                                val secMsg = "Al bakalım burayı sana devrediyorum. Şu güvenlik nedeniyle ben bu adımı geçemem: Şifre veya API anahtarı gibi gizli kimlik bilgilerini güvenliğiniz için otomatik dolduramam."
+                                                val secMsg = "Al bakalım burayı sana devrediyorum. Şu güvenlik nedeniyle ben bu adımı geçemem: Şifre veya API anahtarı gibi gizli kimlik bilgilerini güvenliğiniz için otomatik dolduramam. Doldurduktan sonra 'Al şu kontrolü bakayım' diyebilirsin."
                                                 appendChatBubble("Agent Ahmet (Güvenlik Devri)", secMsg, false)
                                                 stopAgent(secMsg)
                                             } else if (act == "paste_and_send") {
@@ -982,6 +1083,8 @@ class MainActivity : AppCompatActivity() {
                         }
                         "navigate" -> {
                             isPageLoading = true
+                            currentUrl = url
+                            saveStateToPrefs()
                             webView.loadUrl(url)
                             scope.launch {
                                 waitForPageReady()
@@ -1008,7 +1111,7 @@ class MainActivity : AppCompatActivity() {
                             scope.launch { delay(1200); runNextStep(cmd, step + 1) }
                         }
                         "pause_for_user" -> {
-                            val handoverMsg = "Al bakalım burayı sana devrediyorum. Şu güvenlik nedeniyle ben bu adımı geçemem: $reason"
+                            val handoverMsg = "Al bakalım burayı sana devrediyorum. Şu güvenlik nedeniyle ben bu adımı geçemem: $reason. İşlemi tamamladıktan sonra 'Al şu kontrolü bakayım' diyebilirsin."
                             appendChatBubble("Agent Ahmet (Güvenlik Devri)", handoverMsg, false)
                             stopAgent(handoverMsg)
                         }
@@ -1031,13 +1134,13 @@ class MainActivity : AppCompatActivity() {
             isChecked = browserEnabled
         }
         val info = TextView(this).apply {
-            text = "Kayıtlı Anahtar: ${getApiKeys().size} / $maxKeys (${formatKeyAllocationBadge()})"
+            text = "Kayıtlı Anahtar: ${getApiKeys().size} / $maxKeys (${formatKeyAllocationBadge()})\nKayıtlı Sohbet: ${chatHistory.size} mesaj · Son URL: $currentUrl"
             setPadding(0, 20, 0, 8)
         }
         layout.addView(sw)
         layout.addView(info)
         AlertDialog.Builder(this)
-            .setTitle("Ayarlar — Browser by Agent Ahmet")
+            .setTitle("Ayarlar — Browser by Agent Ahmet v2.8")
             .setView(layout)
             .setPositiveButton("Kaydet") { _, _ ->
                 browserEnabled = sw.isChecked
@@ -1090,6 +1193,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        saveStateToPrefs()
         scope.cancel()
     }
 }

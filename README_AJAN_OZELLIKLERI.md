@@ -1,12 +1,8 @@
-# Browser by Agent Ahmet — Ahmet Power Agent
+# Browser by Agent Ahmet — v2.8
 
-## Temel Özellikler
-1. **İlk Ekran (Hizmet Şartları & Gizlilik Politikası):** Sahte dış sitelere yönlendirme yapmaz; Hizmet Şartları, Gizlilik Politikası ve Kurumsal Bilgi sayfalarını doğrudan uygulamanın kendi dahili tarayıcısında (yerleşik HTML olarak) açar.
-2. **14 Adet Gemini API Anahtarı & Akıllı Görev/Çeviri Paylaşımı:**
-   - 2 veya daha fazla anahtar girildiğinde ilk `N-1` anahtar ajan ve sohbet görevleri için, son 1 anahtar ise **yapay zeka destekli sayfa çevirisi** için ayrılır (ör. 3 anahtar -> 2 ajan + 1 çeviri; 4 anahtar -> 3 ajan + 1 çeviri).
-   - Tek anahtar girildiğinde hem ajan hem çeviri için aynı anahtar kullanılır.
-3. **Paylaşımlı Kontrol:**
-   - `"Al şu kontrolü bakayım"` -> Ajan tarayıcı kontrolünü devralır.
-   - `"Ulan ver bakalım şu kontrolü bana"` -> Ajan durur, kullanıcı siteyi doğrudan kontrol eder.
-4. **Çift Mod & Sadece Site Açma:** Günlük sohbet edebilir, yalnızca "siteyi aç" dendiğinde sadece siteyi açar, ya da tam otonom tarayıcı görevleri yürütebilir.
-5. **Güvenlik Devri & Açıklama:** Basit CAPTCHA'ları geçebilir; ancak şifre ve API anahtarı alanlarında *"Al bakalım burayı sana devrediyorum"* diyerek durur ve güvenlik nedenini kullanıcıya açıklar.
+## v2.8 Yenilikleri
+1. **Kalıcı Hafıza ve Oturum Koruması:** Son gezilen URL, çerezler (`CookieManager.flush()`), sohbet geçmişi (son 60 mesaj) ve ajan adım geçmişi (son 40 adım) kalıcı olarak saklanır. Sayfa yenilemede veya uygulamaya geri dönüldüğünde ajan bulunduğu aşamayı ve siteyi unutmaz.
+2. **Genişletilmiş Ajan Yetkisi (Kod, GitHub Pages, Kullanıcı Adı & E-posta):** Kod yazma, GitHub / GitHub Pages'e gitme ve yayınlama, form doldurma, kullanıcı adı ve e-posta girme işlemleri hassas sayılmaz; ajan bunları doğrudan yapar.
+3. **Kesin Güvenlik Sınırı:** Yalnızca şifre (`password`) ve API anahtarı alanlarında durur, *"Al bakalım burayı sana devrediyorum"* diyerek güvenlik nedenini açıklar; kullanıcı şifreyi girip *"Al şu kontrolü bakayım"* dediğinde kaldığı aşamadan devam eder.
+4. **Akıllı Anahtar Paylaşımı & Çeviri:** 2+ anahtar girildiğinde ilk `N-1` anahtar ajan/sohbet görevlerine, son 1 anahtar yapay zeka sayfa çevirisine ayrılır.
+5. **Dahili Hukuki Sayfalar & Geri/Yenile:** İlk ekrandaki Hizmet Şartları ve Gizlilik Politikası dahili tarayıcıda açılır; tarayıcıda Geri (`←`) ve Yenile (`↻`) kontrolleri bulunur.

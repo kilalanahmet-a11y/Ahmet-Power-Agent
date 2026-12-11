@@ -1,4 +1,4 @@
-name: Build Browser by Agent Ahmet APK
+name: Build Browser by Agent Ahmet APK v2.8
 
 on:
   push:
@@ -25,13 +25,13 @@ jobs:
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: BrowserByAgentAhmet-debug-apk
+          name: BrowserByAgentAhmet-v2.8-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
-      - name: Create Release
+      - name: Create Release v2.8
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk BrowserByAgentAhmet-debug.apk
-          gh release create "v1.8.${{ github.run_number }}" BrowserByAgentAhmet-debug.apk \
-            --title "Browser by Agent Ahmet v1.8.${{ github.run_number }}" \
-            --notes "Browser by Agent Ahmet: Dahili Hizmet Şartları ve Gizlilik Politikası, paylaşımlı kontrol (Ulan ver bakalım şu kontrolü bana / Al şu kontrolü bakayım), yapay zeka destekli sayfa çevirisi için ayrılmış API anahtarı yuvası ve güvenlik devri."
+          cp app/build/outputs/apk/debug/app-debug.apk BrowserByAgentAhmet-v2.8-debug.apk
+          gh release create "v2.8.${{ github.run_number }}" BrowserByAgentAhmet-v2.8-debug.apk \
+            --title "Browser by Agent Ahmet v2.8.${{ github.run_number }}" \
+            --notes "v2.8: Kalıcı sohbet/ajan hafızası ve aktif URL oturum koruması, GitHub/GitHub Pages/kod yazma/kullanıcı adı/e-posta doldurma yetkisi, yalnızca şifre ve API anahtarı alanlarında güvenlik devri."

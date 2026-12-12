@@ -203,7 +203,7 @@ class MainActivity : AppCompatActivity() {
             setPadding(48, 64, 48, 64)
         }
         val title = TextView(this).apply {
-            text = "Browser by Agent Ahmet v2.8"
+            text = "Browser by Agent Ahmet v2.9"
             textSize = 23f
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
@@ -283,9 +283,9 @@ class MainActivity : AppCompatActivity() {
             setOnClickListener {
                 openInternalPolicyPage(
                     "Hizmet Şartları",
-                    "<p><b>Browser by Agent Ahmet v2.8</b> cihaz içi akıllı tarayıcı ve sohbet asistanıdır.</p>" +
+                    "<p><b>Browser by Agent Ahmet v2.9</b> cihaz içi akıllı tarayıcı ve sohbet asistanıdır.</p>" +
                     "<p>• Bu bağlantı sahte bir web sitesine yönlendirmez; doğrudan uygulama içi dahili tarayıcıda görüntülenir.</p>" +
-                    "<p>• Ajan; kod yazma, GitHub/GitHub Pages yönetimi, kullanıcı adı ve e-posta girme işlemlerini yapabilir; yalnızca şifre ve API anahtarı alanlarında kontrolü size devreder.</p>"
+                    "<p>• Varsayılan kontrol her zaman kullanıcıdadır; ajan yalnızca istenen adımı uygular ve durur.</p>"
                 )
             }
         }
@@ -312,8 +312,8 @@ class MainActivity : AppCompatActivity() {
                 openInternalPolicyPage(
                     "Kurumsal Bilgi",
                     "<p><b>Uygulama:</b> Browser by Agent Ahmet (Ahmet Power Agent)</p>" +
-                    "<p><b>Sürüm:</b> 2.8.0</p>" +
-                    "<p><b>Mimari:</b> Kalıcı Hafızalı Çift Modlu Sohbet + Otonom Tarayıcı + Yapay Zeka Sayfa Çevirisi.</p>"
+                    "<p><b>Sürüm:</b> 2.9.0</p>" +
+                    "<p><b>Mimari:</b> Kullanıcı Kontrollü Tarayıcı + Kalıcı Hafızalı Sohbet + Yapay Zeka Sayfa Çevirisi.</p>"
                 )
             }
         }
@@ -343,7 +343,7 @@ class MainActivity : AppCompatActivity() {
             setBackgroundColor(Color.parseColor("#1E293B"))
         }
         val titleView = TextView(this).apply {
-            text = "Agent Ahmet v2.8"
+            text = "Agent Ahmet v2.9"
             textSize = 15f
             setTextColor(Color.WHITE)
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
@@ -411,7 +411,7 @@ class MainActivity : AppCompatActivity() {
             setBackgroundColor(Color.parseColor("#1E293B"))
         }
         commandInput = EditText(this).apply {
-            hint = "Sohbet et, GitHub/site açtır veya ajan komutu ver..."
+            hint = "Sohbet et, site açtır veya tek işlem iste..."
             setTextColor(Color.WHITE)
             setHintTextColor(Color.parseColor("#94A3B8"))
             setBackgroundColor(Color.parseColor("#334155"))
@@ -456,9 +456,12 @@ class MainActivity : AppCompatActivity() {
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT
             )
+            isFocusable = true
+            isFocusableInTouchMode = true
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.databaseEnabled = true
+            settings.saveFormData = true
             settings.javaScriptCanOpenWindowsAutomatically = true
             settings.setSupportMultipleWindows(true)
             settings.userAgentString = settings.userAgentString
@@ -535,7 +538,7 @@ class MainActivity : AppCompatActivity() {
         contentArea.addView(webContainer)
 
         statusText = TextView(this).apply {
-            text = "Hazır (Son site: $currentUrl)"
+            text = "Kontrol sende. (Son site: $currentUrl)"
             textSize = 12f
             setTextColor(Color.parseColor("#E2E8F0"))
             setBackgroundColor(Color.parseColor("#1E293B"))
@@ -565,8 +568,8 @@ class MainActivity : AppCompatActivity() {
 
         if (chatHistory.isEmpty()) {
             appendChatBubble(
-                "Agent Ahmet v2.8",
-                "Selam! v2.8 hazır. Kalıcı hafıza aktif: GitHub, GitHub Pages, kod yazma, kullanıcı adı ve e-posta girme işlemlerini doğrudan yaparım; yalnızca şifre ve API anahtarı alanlarında kontrolü sana devrederim.",
+                "Agent Ahmet v2.9",
+                "Selam! v2.9 hazır. Varsayılan kontrol sende: bir site açtığında klavyeyle rahatça yazabilirsin; benden yalnızca istediğin işlemi yapmamı istediğinde o adımı yapıp hemen dururum.",
                 false
             )
         } else {
@@ -585,6 +588,10 @@ class MainActivity : AppCompatActivity() {
         tabBrowserBtn.setBackgroundColor(Color.parseColor(if (!showChat) "#2563EB" else "#334155"))
         tabChatBtn.setTextColor(Color.WHITE)
         tabBrowserBtn.setTextColor(Color.WHITE)
+        if (!showChat) {
+            commandInput.clearFocus()
+            webView.requestFocus()
+        }
     }
 
     private fun appendChatBubble(sender: String, msg: String, isUser: Boolean) {
@@ -677,21 +684,22 @@ class MainActivity : AppCompatActivity() {
                 return
             }
             switchTab(false)
-            currentUrl = input
-            webView.loadUrl(input)
-            statusText.text = "Açılıyor: $input"
+            if (webView.url != input) {
+                currentUrl = input
+                webView.loadUrl(input)
+            }
+            statusText.text = "Açıldı (kontrol sende): $input"
             return
         }
         val keys = getAgentKeys()
         statusText.text = "Agent Ahmet düşünüyor (${keys.size} ajan anahtarı hazır)..."
         scope.launch {
             val sys = """
-                Sen 'Browser by Agent Ahmet v2.8' adlı zeki sohbet asistanı ve tam yetkili tarayıcı ajanısın.
-                ÖNEMLİ KURALLAR:
-                - Kod yazma, GitHub / GitHub Pages'e gitme ve yayınlama, form doldurma, kullanıcı adı ve e-posta girme işlemleri hassas DEĞİLDİR; bunları doğrudan yapabilirsin.
+                Sen 'Browser by Agent Ahmet v2.9' adlı zeki sohbet asistanı ve kullanıcı kontrollü tarayıcı ajanısın.
+                VARSAYILAN KURAL: Kontrol kullanıcıdadır!
                 - Günlük sohbet, kod yazma, fikir alışverişinde mode='chat' seç.
-                - Kullanıcı "sadece şu siteyi aç" veya "yalnızca X sitesini aç" derse mode='open_only' seç ve url ver.
-                - Kullanıcı tarayıcıda bir şey yapmanı (GitHub, GitHub Pages, hesap oluşturma, buton basma, metin yazma, mevcut sayfada devam etme) isterse mode='browser' seç. Kullanıcı zaten bir sitedeyse ve yeni URL vermediyse url="" bırakabilirsin, ajan mevcut sayfada devam eder.
+                - Kullanıcı sadece bir siteye gitmek/açmak isterse ("Google AI Studio'ya git", "X sitesini aç") mode='open_only' seç ve url ver. Ajan kendi kendine başka butonlara basmaz.
+                - YALNIZCA kullanıcı açıkça bir tarayıcı işlemi isterse ("şu siteye git ve şu butona bas", "şunu yazıp gönder") mode='browser' seç.
                 - Kullanıcı mevcut sayfayı çevirmeni isterse mode='translate' seç.
                 JSON döndür: {"mode": "chat"|"open_only"|"browser"|"translate", "reply": "...", "url": "https://..."}
             """.trimIndent()
@@ -713,21 +721,25 @@ class MainActivity : AppCompatActivity() {
                 appendChatBubble("Agent Ahmet (${r.model})", reply, false)
                 when {
                     mode == "translate" && browserEnabled -> translateCurrentPage()
-                    (mode == "open_only" || mode == "browser") && browserEnabled -> {
+                    mode == "open_only" && browserEnabled -> {
                         switchTab(false)
-                        if (url.isNotBlank() && url != currentUrl) {
+                        if (url.isNotBlank() && webView.url != url) {
+                            isPageLoading = true
+                            currentUrl = url
+                            webView.loadUrl(url)
+                        }
+                        statusText.text = "Site açıldı (kontrol sende): $currentUrl"
+                    }
+                    mode == "browser" && browserEnabled -> {
+                        switchTab(false)
+                        if (url.isNotBlank() && url != currentUrl && webView.url != url) {
                             isPageLoading = true
                             currentUrl = url
                             webView.loadUrl(url)
                             statusText.text = "Pencerenizde açıldı: $url"
-                            if (mode == "browser") {
-                                waitForPageReady()
-                                startAgentLoop()
-                            }
-                        } else if (mode == "browser") {
-                            statusText.text = "Mevcut sayfada devam ediliyor: $currentUrl"
-                            startAgentLoop()
+                            waitForPageReady()
                         }
+                        startAgentLoop()
                     }
                     else -> {
                         switchTab(true)
@@ -791,6 +803,8 @@ class MainActivity : AppCompatActivity() {
         controlButton.setBackgroundColor(Color.parseColor("#2563EB"))
         statusText.text = msg
         saveStateToPrefs()
+        commandInput.clearFocus()
+        webView.requestFocus()
     }
 
     private fun copyToClipboard(text: String) {
@@ -923,11 +937,12 @@ class MainActivity : AppCompatActivity() {
             val shot = captureWebViewBase64()
             val keys = getAgentKeys()
             val sys = """
-                Sen 'Browser by Agent Ahmet v2.8' tam yetkili tarayıcı ajanısın.
-                1. Kod yazma, GitHub, GitHub Pages yayınlama, kullanıcı adı (username), e-posta (email), arama ve komut gönderme işlemleri HASSAS DEĞİLDİR — bunları kendin doldur ve gerçekleştir.
-                2. Hesap oluşturma veya giriş akışında kullanıcı adı ve e-postayı doldur; YALNIZCA gerçek şifre (password/parola/şifre) veya gerçek API anahtarı (GEMINI_API_KEY/api_key/private_key) alanına gelince action='pause_for_user' döndür ve reason içinde hangi güvenlik nedeniyle geçemediğini açıkça yaz.
-                3. Basit CAPTCHA testlerini geçebilirsin (click_at veya click ile).
-                4. Bir kutuya metin yazıp hemen göndermek istiyorsan tek adımda action='paste_and_send' (veya sadece yazmak için 'type') kullan; varsa gönder/Run butonunun id'sini 'submit_id' olarak ver.
+                Sen 'Browser by Agent Ahmet v2.9' tam yetkili ama KESİNLİKLE İTAATKAR tarayıcı ajanısın.
+                1. KATI KURAL — SADECE İSTENENİ YAP VE HEMEN DUR: Kullanıcı senden ne istediyse (örneğin "şu siteye git ve şu butona bas") YALNIZCA o istenen işlemi yap ve hemen ardından action='done' döndürüp dur! İstenmeyen kayıt ol, giriş yap, hesap aç veya sonraki sayfa adımlarına ASLA kendiliğinden devam etme.
+                2. Kod yazma, GitHub, GitHub Pages, kullanıcı adı, e-posta ve komut girme HASSAS DEĞİLDİR; istenirse kendin yap.
+                3. YALNIZCA gerçek şifre (password/parola/şifre) veya gerçek API anahtarı (GEMINI_API_KEY/api_key/private_key) alanına gelince action='pause_for_user' döndür ve reason içinde güvenlik nedenini yaz.
+                4. Basit CAPTCHA testlerini geçebilirsin (click_at veya click ile).
+                5. Bir kutuya metin yazıp hemen göndermek istiyorsan action='paste_and_send' (sadece yazmak için 'type') kullan; varsa gönder/Run butonunun id'sini 'submit_id' olarak ver.
                 JSON: {"action":"click"|"click_at"|"type"|"paste_and_send"|"navigate"|"scroll"|"pause_for_user"|"done","id":1,"submit_id":-1,"x":100,"y":200,"text":"...","url":"...","reason":"..."}
             """.trimIndent()
             scope.launch {
@@ -1115,7 +1130,7 @@ class MainActivity : AppCompatActivity() {
                             appendChatBubble("Agent Ahmet (Güvenlik Devri)", handoverMsg, false)
                             stopAgent(handoverMsg)
                         }
-                        else -> stopAgent("Tamamlandı: $reason")
+                        else -> stopAgent("İstenen yapıldı, kontrol sende: $reason")
                     }
                 }.onFailure {
                     stopAgent("Durduruldu: ${it.message}")
@@ -1140,7 +1155,7 @@ class MainActivity : AppCompatActivity() {
         layout.addView(sw)
         layout.addView(info)
         AlertDialog.Builder(this)
-            .setTitle("Ayarlar — Browser by Agent Ahmet v2.8")
+            .setTitle("Ayarlar — Browser by Agent Ahmet v2.9")
             .setView(layout)
             .setPositiveButton("Kaydet") { _, _ ->
                 browserEnabled = sw.isChecked

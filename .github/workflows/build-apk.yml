@@ -1,4 +1,4 @@
-name: Build Browser by Agent Ahmet APK v2.8
+name: Build Browser by Agent Ahmet APK v2.9
 
 on:
   push:
@@ -25,13 +25,13 @@ jobs:
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: BrowserByAgentAhmet-v2.8-debug-apk
+          name: BrowserByAgentAhmet-v2.9-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
-      - name: Create Release v2.8
+      - name: Create Release v2.9
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk BrowserByAgentAhmet-v2.8-debug.apk
-          gh release create "v2.8.${{ github.run_number }}" BrowserByAgentAhmet-v2.8-debug.apk \
-            --title "Browser by Agent Ahmet v2.8.${{ github.run_number }}" \
-            --notes "v2.8: Kalıcı sohbet/ajan hafızası ve aktif URL oturum koruması, GitHub/GitHub Pages/kod yazma/kullanıcı adı/e-posta doldurma yetkisi, yalnızca şifre ve API anahtarı alanlarında güvenlik devri."
+          cp app/build/outputs/apk/debug/app-debug.apk BrowserByAgentAhmet-v2.9-debug.apk
+          gh release create "v2.9.${{ github.run_number }}" BrowserByAgentAhmet-v2.9-debug.apk \
+            --title "Browser by Agent Ahmet v2.9.${{ github.run_number }}" \
+            --notes "v2.9: Varsayılan kontrol kullanıcıda, ajan yalnızca istenen komutu yapıp durur (izinsiz kayıt/ileri adım atmaz), klavye/odak kaynaklı e-posta silinmesi düzeltildi."
